@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responsive Calculator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'calc-bg': '#1e293b', // Slate 800 for background
+                        'calc-display': '#f8fafc', // Slate 50 for display text
+                        'calc-text-dark': '#0f172a', // Slate 900 for dark text on light buttons
+                        'calc-accent': '#f97316', // Orange 600 for equals button
+                        'calc-func': '#475569', // Slate 600 for function buttons (C, operators)
+                        'calc-num': '#334155', // Slate 700 for number buttons
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for button hover/active effects */
+        .btn-base {
+            transition: all 0.1s ease-in-out;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .btn-base:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+        }
+        /* Custom scrollbar for the history/input area */
+        #input-display::-webkit-scrollbar {
+            height: 5px;
+        }
+        #input-display::-webkit-scrollbar-thumb {
+            background-color: #64748b; /* Slate 500 */
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4 font-sans">
+
+    <!-- Calculator Container -->
+    <div class="w-full max-w-sm bg-calc-bg rounded-2xl shadow-2xl p-4 sm:p-6 border border-gray-700">
+        
+        <!-- Display Area -->
+        <div class="mb-4 bg-slate-900/80 p-4 rounded-xl shadow-inner border border-gray-700/50">
+            <!-- Input/Expression History (Scrollable) -->
+            <div id="input-display" class="text-right text-sm text-gray-400 h-6 overflow-x-auto whitespace-nowrap mb-1">0</div>
+            
+            <!-- Real-time Result -->
+            <div id="result-display" class="text-right text-calc-display text-4xl font-light h-10 overflow-hidden whitespace-nowrap">0</div>
+        </div>
+
+        <!-- Button Grid -->
+        <div id="calculator-buttons" class="grid grid-cols-4 gap-3">
+            
+            <!-- Row 1: Clear, Toggle Sign, Percentage, Divide -->
+            <button class="btn-base bg-calc-func text-white col-span-1 p-4 rounded-xl text-xl font-medium shadow-md hover:bg-slate-500 transition-colors" data-type="clear">C</button>
+            <button class="btn-base bg-calc-func text-white col-span-1 p-4 rounded-xl text-xl font-medium shadow-md hover:bg-slate-500 transition-colors" data-type="operator" data-value="+/-" disabled title="Not implemented">+/-</button>
+            <button class="btn-base bg-calc-func text-white col-span-1 p-4 rounded-xl text-xl font-medium shadow-md hover:bg-slate-500 transition-colors" data-type="operator" data-value="%" disabled title="Not implemented">%</button>
+            <button class="btn-base bg-calc-func text-calc-accent col-span-1 p-4 rounded-xl text-xl font-medium shadow-md hover:bg-slate-500 transition-colors" data-type="operator" data-value="÷">÷</button>
+            
+            <!-- Row 2: 7, 8, 9, Multiply -->
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value="7">7</button>
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value="8">8</button>
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value="9">9</button>
+            <button class="btn-base bg-calc-func text-calc-accent col-span-1 p-4 rounded-xl text-xl font-medium shadow-md hover:bg-slate-500 transition-colors" data-type="operator" data-value="×">×</button>
+            
+            <!-- Row 3: 4, 5, 6, Subtract -->
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value="4">4</button>
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value="5">5</button>
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value="6">6</button>
+            <button class="btn-base bg-calc-func text-calc-accent col-span-1 p-4 rounded-xl text-xl font-medium shadow-md hover:bg-slate-500 transition-colors" data-type="operator" data-value="−">−</button>
+            
+            <!-- Row 4: 1, 2, 3, Add -->
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value="1">1</button>
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value="2">2</button>
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value="3">3</button>
+            <button class="btn-base bg-calc-func text-calc-accent col-span-1 p-4 rounded-xl text-xl font-medium shadow-md hover:bg-slate-500 transition-colors" data-type="operator" data-value="+">+</button>
+            
+            <!-- Row 5: 0, Decimal, Backspace, Equals -->
+            <button class="btn-base bg-calc-num text-calc-display col-span-2 p-4 rounded-xl text-xl font-semibold shadow-md hover:bg-slate-600 transition-colors text-left pl-6" data-type="number" data-value="0">0</button>
+            <button class="btn-base bg-calc-num text-calc-display col-span-1 p-4 rounded-xl text-xl font-medium shadow-md hover:bg-slate-600 transition-colors" data-type="number" data-value=".">.</button>
+            <button class="btn-base bg-calc-func text-calc-accent col-span-1 p-4 rounded-xl text-xl font-medium shadow-md hover:bg-slate-500 transition-colors" data-type="backspace">⌫</button>
+            
+            <!-- Equals button spanning full width -->
+            <button id="equals-button" class="btn-base bg-calc-accent text-white col-span-4 p-4 rounded-xl text-2xl font-bold shadow-lg hover:bg-orange-500 transition-colors mt-3" data-type="equals">=</button>
+        </div>
+
+    </div>
+
+    <!-- Message Box (Instead of alert()) -->
+    <div id="message-box" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full text-center">
+            <h3 id="message-title" class="text-xl font-bold mb-3 text-red-600">Error</h3>
+            <p id="message-content" class="mb-4 text-gray-700"></p>
+            <button onclick="closeMessageBox()" class="px-6 py-2 bg-calc-accent text-white rounded-lg hover:bg-orange-500 transition-colors">OK</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const inputDisplay = document.getElementById('input-display');
+        const resultDisplay = document.getElementById('result-display');
+        const buttonsContainer = document.getElementById('calculator-buttons');
+        const messageBox = document.getElementById('message-box');
+
+        // State Variables
+        let currentExpression = ''; // The full expression string (e.g., '10 + 5 × 2')
+        let result = '0'; // The current result or displayed number
+        let lastInputWasEquals = false;
+
+        /**
+         * Cleans up the expression for safe evaluation.
+         * Replaces display operators (×, ÷) with JS operators (*, /).
+         * @param {string} expr The raw expression string.
+         * @returns {string} The expression safe for eval().
+         */
+        function sanitizeExpression(expr) {
+            return expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s/g, '');
+        }
+
+        /**
+         * Updates both display elements.
+         */
+        function updateDisplay() {
+            // Update the history/input display
+            inputDisplay.textContent = currentExpression === '' ? '0' : currentExpression;
+            
+            // Scroll the input display to the end to show the latest input
+            inputDisplay.scrollLeft = inputDisplay.scrollWidth;
+
+            // Update the result display
+            resultDisplay.textContent = result;
+        }
+
+        /**
+         * Clears all state and resets the calculator.
+         */
+        function clearCalculator() {
+            currentExpression = '';
+            result = '0';
+            lastInputWasEquals = false;
+            updateDisplay();
+        }
+
+        /**
+         * Shows a custom message box instead of using alert().
+         * @param {string} title The title of the message (e.g., "Error").
+         * @param {string} message The content of the message.
+         */
+        function showMessageBox(title, message) {
+            document.getElementById('message-title').textContent = title;
+            document.getElementById('message-content').textContent = message;
+            messageBox.classList.remove('hidden');
+            messageBox.classList.add('flex');
+        }
+
+        /**
+         * Closes the custom message box.
+         */
+        window.closeMessageBox = function() {
+            messageBox.classList.remove('flex');
+            messageBox.classList.add('hidden');
+        }
+
+
+        /**
+         * Handles the main calculation logic.
+         */
+        function evaluateExpression() {
+            if (currentExpression === '') {
+                result = '0';
+                updateDisplay();
+                return;
+            }
+
+            try {
+                // Ensure the expression is complete before evaluating.
+                // If it ends with an operator, remove it for a clean calculation.
+                let finalExpression = currentExpression;
+                const lastChar = finalExpression.slice(-1);
+                if (['+', '−', '×', '÷', '.'].includes(lastChar)) {
+                    finalExpression = finalExpression.slice(0, -1);
+                }
+
+                if (finalExpression === '') {
+                    result = '0';
+                    updateDisplay();
+                    return;
+                }
+
+                const sanitized = sanitizeExpression(finalExpression);
+                
+                // Use a dynamic import to avoid CSP issues with 'eval' in some strict environments, 
+                // but for a typical standalone context, `eval` is simplest for this requirement.
+                // We'll stick to a slightly safer eval implementation pattern.
+                // NOTE: eval() is powerful and must be used with sanitized input.
+                const calculationResult = new Function('return ' + sanitized)();
+                
+                if (calculationResult === Infinity || calculationResult === -Infinity || isNaN(calculationResult)) {
+                    throw new Error("Cannot divide by zero or result is invalid.");
+                }
+
+                // Format the result to avoid too many decimal places
+                result = parseFloat(calculationResult.toFixed(10)).toString();
+                currentExpression = finalExpression + ' ='; // Display the full expression before result
+                lastInputWasEquals = true;
+
+            } catch (error) {
+                // Handle division by zero or invalid expressions
+                showMessageBox("Error", "Invalid expression or calculation error.");
+                result = 'Error';
+                clearCalculator(); // Reset the state after an error
+            }
+            updateDisplay();
+        }
+
+        /**
+         * Main function to handle input from buttons or keyboard.
+         * @param {string} value The value of the input (e.g., '5', '+', 'C').
+         * @param {string} type The type of input ('number', 'operator', 'equals', 'clear', 'backspace').
+         */
+        function handleInput(value, type) {
+            
+            // Clear previous result if starting a new expression after '='
+            if (lastInputWasEquals && type !== 'equals') {
+                if (type === 'number' || type === 'decimal') {
+                    currentExpression = '';
+                } else if (type === 'operator') {
+                    // Start new expression with the previous result
+                    currentExpression = result; 
+                }
+                lastInputWasEquals = false;
+                result = '0'; // Clear result display for new input stream
+            }
+
+            const lastChar = currentExpression.slice(-1);
+
+            switch (type) {
+                case 'clear':
+                    clearCalculator();
+                    break;
+                case 'backspace':
+                    currentExpression = currentExpression.slice(0, -1);
+                    if (currentExpression === '') {
+                        result = '0';
+                    } else {
+                        // Attempt to evaluate after backspace for real-time result
+                        try {
+                            const tempExpr = currentExpression;
+                            if (!['+', '−', '×', '÷', '.'].includes(lastChar)) {
+                                const sanitized = sanitizeExpression(tempExpr);
+                                result = parseFloat(new Function('return ' + sanitized)().toFixed(10)).toString();
+                            }
+                        } catch {
+                            // Ignore evaluation errors during continuous input
+                        }
+                    }
+                    break;
+                case 'number':
+                    currentExpression += value;
+                    // Attempt real-time calculation 
+                    try {
+                        const sanitized = sanitizeExpression(currentExpression);
+                        // Prevent calculating if the expression is incomplete (ends with operator)
+                        if (!['+', '−', '×', '÷', '.'].includes(lastChar)) {
+                            result = parseFloat(new Function('return ' + sanitized)().toFixed(10)).toString();
+                        }
+                    } catch {
+                        // Ignore evaluation errors during continuous input
+                    }
+                    break;
+                case 'decimal':
+                    // Prevent multiple decimals in the current number segment
+                    const parts = currentExpression.split(/[\+\−\×\÷]/);
+                    const currentNumber = parts[parts.length - 1];
+                    if (currentNumber.includes('.') && lastChar !== '.') {
+                        return; // Already has a decimal
+                    }
+                    // Prevent placing a decimal right after an operator without a preceding number
+                    if (['+', '−', '×', '÷'].includes(lastChar)) {
+                         currentExpression += '0' + value;
+                    } else if (currentExpression === '' || lastChar !== '.') {
+                        currentExpression += value;
+                    }
+                    break;
+                case 'operator':
+                    // If the expression is empty, start with '0' + operator
+                    if (currentExpression === '') {
+                        currentExpression = '0' + value;
+                    } 
+                    // Replace the last operator if consecutive operators are entered
+                    else if (['+', '−', '×', '÷'].includes(lastChar)) {
+                        currentExpression = currentExpression.slice(0, -1) + value;
+                    } 
+                    // Prevent placing an operator immediately after a decimal point
+                    else if (lastChar === '.') {
+                        currentExpression = currentExpression.slice(0, -1) + value;
+                    }
+                    else {
+                        currentExpression += value;
+                    }
+                    
+                    // Display the current result as the active number for the next operation
+                    try {
+                        const sanitized = sanitizeExpression(currentExpression.slice(0, -1));
+                        result = parseFloat(new Function('return ' + sanitized)().toFixed(10)).toString();
+                    } catch {
+                        // Ignore errors
+                    }
+                    break;
+                case 'equals':
+                    evaluateExpression();
+                    break;
+            }
+            updateDisplay();
+        }
+
+        // --- Event Listeners ---
+
+        // 1. Button Click Handler
+        buttonsContainer.addEventListener('click', (event) => {
+            const target = event.target.closest('button');
+            if (!target || target.hasAttribute('disabled')) return;
+
+            const type = target.getAttribute('data-type');
+            let value = target.getAttribute('data-value') || target.textContent;
+            
+            // Normalize decimal input type
+            if (value === '.') {
+                handleInput('.', 'decimal');
+            } else {
+                handleInput(value, type);
+            }
+            
+            // Add a temporary visual feedback to the button
+            target.classList.add('ring-4', 'ring-orange-400', 'ring-opacity-50');
+            setTimeout(() => {
+                target.classList.remove('ring-4', 'ring-orange-400', 'ring-opacity-50');
+            }, 100);
+        });
+
+
+        // 2. Keyboard Support
+        document.addEventListener('keydown', (event) => {
+            const key = event.key;
+
+            let type;
+            let value;
+
+            if (/[0-9]/.test(key)) {
+                type = 'number';
+                value = key;
+            } else if (key === '.') {
+                type = 'decimal';
+                value = '.';
+            } else if (key === '+' || key === '-') {
+                type = 'operator';
+                value = key === '-' ? '−' : key; // Use the wide minus sign for display
+            } else if (key === '*' || key === '/') {
+                type = 'operator';
+                value = key === '*' ? '×' : '÷'; // Use visual operators
+            } else if (key === 'Enter' || key === '=') {
+                type = 'equals';
+                value = '=';
+                event.preventDefault(); // Prevent default action (e.g., form submission)
+            } else if (key === 'Backspace') {
+                type = 'backspace';
+                value = '⌫';
+            } else if (key === 'Delete' || key === 'c' || key === 'C' || key === 'Escape') {
+                type = 'clear';
+                value = 'C';
+            }
+
+            if (type) {
+                // Find the corresponding button to apply visual feedback
+                let targetButton;
+                if (type === 'equals' && key === 'Enter') {
+                    targetButton = document.getElementById('equals-button');
+                } else {
+                    targetButton = document.querySelector(`[data-value="${value}"]`) ||
+                                   document.querySelector(`[data-type="${type}"][data-value="${value}"]`) ||
+                                   document.querySelector(`[data-type="${type}"]`);
+                }
+
+                if (targetButton) {
+                    targetButton.classList.add('ring-4', 'ring-orange-400', 'ring-opacity-50');
+                    setTimeout(() => {
+                        targetButton.classList.remove('ring-4', 'ring-orange-400', 'ring-opacity-50');
+                    }, 100);
+                }
+                
+                // Handle the input
+                handleInput(value, type);
+            }
+        });
+
+        // Initialize display
+        clearCalculator();
+
+    </script>
+
+</body>
+</html>
